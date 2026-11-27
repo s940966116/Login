@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type FocusEvent } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { login } from '@/api/auth'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { loginSchema, type LoginFormValues } from './loginSchema'
 
 type ServerError = 'invalid-credentials' | 'network'
@@ -22,6 +23,31 @@ const SERVER_ERROR_MESSAGE: Record<ServerError, string> = {
 const linkClass =
   'rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
 
+/**
+ * 欄位下方的錯誤訊息。不管有沒有錯誤都先保留一行的高度，
+ * 這樣訊息出現時下方的內容不會被往下推。
+ * （若版面在按下滑鼠的瞬間位移，使用者原本要點的連結或按鈕會點不到。）
+ */
+function FieldError({
+  id,
+  message,
+  className,
+}: {
+  id: string
+  message?: string
+  className?: string
+}) {
+  return (
+    <div data-slot="field-error" className={cn('min-h-5 text-sm text-destructive', className)}>
+      {message && (
+        <p id={id} role="alert">
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const {
     register,
@@ -29,10 +55,13 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     control,
     resetField,
     setFocus,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    mode: 'onBlur', // 離開欄位時才驗證，不在輸入過程中報錯
+    // 送出時才做完整驗證。Email 格式另外在離開欄位時檢查（見下方 register 的 onBlur），
+    // 但空白欄位離開時不報錯：游標一開始就在 Email，使用者還沒打字就去點別處不該被罵
+    mode: 'onSubmit',
     defaultValues: { email: '', password: '', rememberMe: false },
   })
 
@@ -80,7 +109,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     <form
       onSubmit={(event) => void handleSubmit(onSubmit)(event)}
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-1"
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor={emailId}>Email</Label>
@@ -94,23 +123,24 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           disabled={isSubmitting}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? emailErrorId : undefined}
-          {...register('email')}
+          {...register('email', {
+            onBlur: (event: FocusEvent<HTMLInputElement>) => {
+              if (event.target.value.trim() !== '') void trigger('email')
+            },
+          })}
         />
-        {errors.email && (
-          <p id={emailErrorId} role="alert" className="text-sm text-destructive">
-            {errors.email.message}
-          </p>
-        )}
+        <FieldError id={emailErrorId} message={errors.email?.message} />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <Label htmlFor={passwordId}>密碼</Label>
-          <Link to="/forgot-password" className={`text-sm ${linkClass}`}>
-            忘記密碼？
-          </Link>
-        </div>
-        <div className="relative">
+      {/*
+        「忘記密碼？」畫面上在密碼欄的右上角，但在程式碼裡排在密碼欄之後，
+        這樣從 Email 按 Tab 會直接到密碼欄，不會先停在連結上。位置用 grid 指定。
+      */}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-2">
+        <Label htmlFor={passwordId} className="col-start-1 row-start-1">
+          密碼
+        </Label>
+        <div className="relative col-span-2 row-start-2">
           <Input
             id={passwordId}
             type={showPassword ? 'text' : 'password'}
@@ -133,11 +163,17 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
             {showPassword ? <EyeOff /> : <Eye />}
           </Button>
         </div>
-        {errors.password && (
-          <p id={passwordErrorId} role="alert" className="text-sm text-destructive">
-            {errors.password.message}
-          </p>
-        )}
+        <Link
+          to="/forgot-password"
+          className={`col-start-2 row-start-1 text-sm ${linkClass}`}
+        >
+          忘記密碼？
+        </Link>
+        <FieldError
+          id={passwordErrorId}
+          message={errors.password?.message}
+          className="col-span-2 row-start-3"
+        />
       </div>
 
       <div className="flex items-center gap-2">
@@ -161,17 +197,17 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       </div>
 
       {serverError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mt-3">
           <AlertDescription>{SERVER_ERROR_MESSAGE[serverError]}</AlertDescription>
         </Alert>
       )}
 
-      <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
+      <Button type="submit" size="lg" className="mt-3 h-10 w-full" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
         {isSubmitting ? '登入中…' : '登入'}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="mt-3 text-center text-sm text-muted-foreground">
         還沒有帳號？{' '}
         <Link to="/register" className={linkClass}>
           註冊

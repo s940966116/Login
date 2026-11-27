@@ -218,3 +218,34 @@ test('有忘記密碼與註冊連結', () => {
   )
   expect(screen.getByRole('link', { name: '註冊' })).toHaveAttribute('href', '/register')
 })
+
+test('空白欄位離開時不顯示必填錯誤', async () => {
+  // 游標一開始就在 Email；使用者什麼都還沒打就去點別的地方（例如「忘記密碼？」），不該被罵
+  const { user } = setup()
+  await user.tab()
+  await user.tab()
+  await user.tab()
+  expect(screen.queryByText('請輸入 Email')).not.toBeInTheDocument()
+  expect(screen.queryByText('請輸入密碼')).not.toBeInTheDocument()
+})
+
+test('錯誤訊息的位置預先保留，出現時不會推動下方內容', async () => {
+  // 版面若在 mousedown 時位移，使用者原本要點的連結或按鈕會點不到
+  const { user, email } = setup()
+  const slots = () => document.querySelectorAll('[data-slot="field-error"]')
+  expect(slots()).toHaveLength(2)
+
+  await user.type(email, 'abc')
+  await user.tab()
+  await screen.findByText('Email 格式不正確')
+  expect(slots()).toHaveLength(2)
+  expect(slots()[0]).toHaveTextContent('Email 格式不正確')
+})
+
+test('從 Email 按 Tab 直接到密碼欄', async () => {
+  // 「忘記密碼？」畫面上在密碼欄上方，但不該擋在 Email 和密碼之間的 Tab 順序上
+  const { user, email, password } = setup()
+  await user.type(email, 'demo@star.dev')
+  await user.tab()
+  expect(password).toHaveFocus()
+})
