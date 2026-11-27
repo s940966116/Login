@@ -1,8 +1,24 @@
+import { Navigate, Route, Routes } from 'react-router'
+import { AuthLayout } from '@/components/AuthLayout'
+import { BrandLogo } from '@/components/BrandLogo'
+import { ComingSoonPage } from '@/pages/ComingSoonPage'
+
+function LoginPlaceholder() {
+  return (
+    <AuthLayout>
+      <BrandLogo />
+    </AuthLayout>
+  )
+}
+
 function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100">
-      <h1 className="text-3xl font-bold text-blue-600">login 啟動成功</h1>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPlaceholder />} />
+      <Route path="/register" element={<ComingSoonPage title="註冊" />} />
+      <Route path="/forgot-password" element={<ComingSoonPage title="忘記密碼" />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
   )
 }
 
