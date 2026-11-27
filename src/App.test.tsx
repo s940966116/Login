@@ -4,6 +4,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mockSystemTheme } from '@/test/systemTheme'
 import App from './App'
 
+vi.mock('@/api/auth', async (importActual) => ({
+  ...(await importActual<typeof import('@/api/auth')>()),
+  getLoginContext: vi.fn().mockResolvedValue({ clientName: 'Portal' }),
+}))
+
 beforeEach(() => {
   mockSystemTheme('light')
 })

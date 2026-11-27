@@ -1,0 +1,182 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { Link } from 'react-router'
+import { login } from '@/api/auth'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { loginSchema, type LoginFormValues } from './loginSchema'
+
+type ServerError = 'invalid-credentials' | 'network'
+
+const SERVER_ERROR_MESSAGE: Record<ServerError, string> = {
+  // 帳號不存在、密碼錯誤、帳號被鎖都用同一句，避免被用來試探哪些帳號存在
+  'invalid-credentials': '帳號或密碼錯誤',
+  network: '無法連線，請稍後再試',
+}
+
+const linkClass =
+  'rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+
+export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    resetField,
+    setFocus,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    mode: 'onBlur', // 離開欄位時才驗證，不在輸入過程中報錯
+    defaultValues: { email: '', password: '', rememberMe: false },
+  })
+
+  const [serverError, setServerError] = useState<ServerError | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  // isSubmitting 要等下一次 render 才會變 true，用 ref 擋住這之間的重複送出
+  const submittingRef = useRef(false)
+
+  const id = useId()
+  const emailId = `${id}-email`
+  const emailErrorId = `${id}-email-error`
+  const passwordId = `${id}-password`
+  const passwordErrorId = `${id}-password-error`
+  const rememberLabelId = `${id}-remember-label`
+
+  // 帳密錯誤時把游標移到密碼欄。要等表單解除鎖定（isSubmitting 變回 false）後才能 focus
+  useEffect(() => {
+    if (!isSubmitting && serverError === 'invalid-credentials') {
+      setFocus('password')
+    }
+  }, [isSubmitting, serverError, setFocus])
+
+  async function onSubmit(values: LoginFormValues) {
+    if (submittingRef.current) return
+    submittingRef.current = true
+    setServerError(null)
+
+    try {
+      const result = await login(values)
+      if (result.ok) {
+        onSuccess()
+      } else {
+        resetField('password')
+        setServerError('invalid-credentials')
+      }
+    } catch {
+      // 連不上或任何沒預期到的錯誤：保留使用者輸入的內容，讓他可以直接重試
+      setServerError('network')
+    } finally {
+      submittingRef.current = false
+    }
+  }
+
+  return (
+    <form
+      onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={emailId}>Email</Label>
+        <Input
+          id={emailId}
+          type="email"
+          autoComplete="username"
+          autoFocus
+          placeholder="you@example.com"
+          className="h-10"
+          disabled={isSubmitting}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? emailErrorId : undefined}
+          {...register('email')}
+        />
+        {errors.email && (
+          <p id={emailErrorId} role="alert" className="text-sm text-destructive">
+            {errors.email.message}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor={passwordId}>密碼</Label>
+          <Link to="/forgot-password" className={`text-sm ${linkClass}`}>
+            忘記密碼？
+          </Link>
+        </div>
+        <div className="relative">
+          <Input
+            id={passwordId}
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            className="h-10 pr-10"
+            disabled={isSubmitting}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? passwordErrorId : undefined}
+            {...register('password')}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute top-1 right-1 text-muted-foreground"
+            onClick={() => setShowPassword((shown) => !shown)}
+            aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? <EyeOff /> : <Eye />}
+          </Button>
+        </div>
+        {errors.password && (
+          <p id={passwordErrorId} role="alert" className="text-sm text-destructive">
+            {errors.password.message}
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Controller
+          control={control}
+          name="rememberMe"
+          render={({ field }) => (
+            <Checkbox
+              ref={field.ref}
+              checked={field.value}
+              onCheckedChange={(checked) => field.onChange(checked)}
+              onBlur={field.onBlur}
+              disabled={isSubmitting}
+              aria-labelledby={rememberLabelId}
+            />
+          )}
+        />
+        <span id={rememberLabelId} className="text-sm text-muted-foreground">
+          記住我
+        </span>
+      </div>
+
+      {serverError && (
+        <Alert variant="destructive">
+          <AlertDescription>{SERVER_ERROR_MESSAGE[serverError]}</AlertDescription>
+        </Alert>
+      )}
+
+      <Button type="submit" size="lg" className="h-10 w-full" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
+        {isSubmitting ? '登入中…' : '登入'}
+      </Button>
+
+      <p className="text-center text-sm text-muted-foreground">
+        還沒有帳號？{' '}
+        <Link to="/register" className={linkClass}>
+          註冊
+        </Link>
+      </p>
+    </form>
+  )
+}
