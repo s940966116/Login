@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { getLoginContext, login, type LoginContext } from '@/api/auth'
-import { mockSystemTheme } from '@/test/systemTheme'
-import { LoginPage } from './LoginPage'
+import { mockSystemTheme } from '../../helpers/systemTheme'
+import { LoginPage } from '@/features/login/LoginPage'
 
 vi.mock('@/api/auth', async (importActual) => ({
   ...(await importActual<typeof import('@/api/auth')>()),

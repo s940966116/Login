@@ -6,7 +6,6 @@ import { BrandLogo } from '@/components/BrandLogo'
 import { LoginForm } from './LoginForm'
 
 export function LoginPage() {
-  // 使用者是從哪個 app 被導過來的。還沒載入、載入失敗、或直接開登入頁時都是 null
   const [clientName, setClientName] = useState<string | null>(null)
   const [signedIn, setSignedIn] = useState(false)
 
@@ -20,9 +19,7 @@ export function LoginPage() {
       .then((context) => {
         if (!cancelled) setClientName(context.clientName)
       })
-      .catch(() => {
-        // 拿不到來源不影響登入，只是副標少了 app 名稱
-      })
+      .catch(() => {})
     return () => {
       cancelled = true
     }

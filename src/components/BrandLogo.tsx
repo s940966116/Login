@@ -1,4 +1,3 @@
-/** Star 的品牌標誌：S 方塊加上名稱。所有 Star app 共用同一個樣子。 */
 export function BrandLogo() {
   return (
     <div className="flex flex-col items-center gap-2">

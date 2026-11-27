@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import { AuthLayout } from '@/components/AuthLayout'
 import { BrandLogo } from '@/components/BrandLogo'
 
-/** 還沒做的頁面（註冊、忘記密碼）先用這個佔位。 */
 export function ComingSoonPage({ title }: { title: string }) {
   return (
     <AuthLayout>

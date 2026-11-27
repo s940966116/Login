@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { mockSystemTheme } from '@/test/systemTheme'
-import { ThemeToggle } from './ThemeToggle'
+import { mockSystemTheme } from '../helpers/systemTheme'
+import { ThemeToggle } from '@/theme/ThemeToggle'
 
 beforeEach(() => {
   mockSystemTheme('light')

@@ -1,6 +1,5 @@
 import { vi } from 'vitest'
 
-/** 模擬作業系統的深色／淺色設定（jsdom 沒有內建 matchMedia）。 */
 export function mockSystemTheme(theme: 'light' | 'dark') {
   vi.stubGlobal(
     'matchMedia',

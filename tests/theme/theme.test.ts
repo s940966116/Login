@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { mockSystemTheme } from '@/test/systemTheme'
-import { applyTheme, getInitialTheme } from './theme'
+import { mockSystemTheme } from '../helpers/systemTheme'
+import { applyTheme, getInitialTheme } from '@/theme/theme'
 
 afterEach(() => {
   vi.restoreAllMocks()

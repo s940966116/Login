@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { mockSystemTheme } from '@/test/systemTheme'
-import App from './App'
+import { mockSystemTheme } from './helpers/systemTheme'
+import App from '@/App'
 
 vi.mock('@/api/auth', async (importActual) => ({
   ...(await importActual<typeof import('@/api/auth')>()),

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { login, NetworkError, type LoginResult } from '@/api/auth'
-import { LoginForm } from './LoginForm'
+import { LoginForm } from '@/features/login/LoginForm'
 
 vi.mock('@/api/auth', async (importActual) => ({
   ...(await importActual<typeof import('@/api/auth')>()),
@@ -34,7 +34,6 @@ function setup() {
   }
 }
 
-/** 讓 login 停在「等待回應」的狀態，由測試決定何時回應。 */
 function pendingLogin() {
   let resolve!: (result: LoginResult) => void
   loginMock.mockReturnValue(
@@ -220,7 +219,6 @@ test('有忘記密碼與註冊連結', () => {
 })
 
 test('空白欄位離開時不顯示必填錯誤', async () => {
-  // 游標一開始就在 Email；使用者什麼都還沒打就去點別的地方（例如「忘記密碼？」），不該被罵
   const { user } = setup()
   await user.tab()
   await user.tab()
@@ -230,7 +228,6 @@ test('空白欄位離開時不顯示必填錯誤', async () => {
 })
 
 test('錯誤訊息的位置預先保留，出現時不會推動下方內容', async () => {
-  // 版面若在 mousedown 時位移，使用者原本要點的連結或按鈕會點不到
   const { user, email } = setup()
   const slots = () => document.querySelectorAll('[data-slot="field-error"]')
   expect(slots()).toHaveLength(2)
@@ -243,7 +240,6 @@ test('錯誤訊息的位置預先保留，出現時不會推動下方內容', as
 })
 
 test('從 Email 按 Tab 直接到密碼欄', async () => {
-  // 「忘記密碼？」畫面上在密碼欄上方，但不該擋在 Email 和密碼之間的 Tab 順序上
   const { user, email, password } = setup()
   await user.type(email, 'demo@star.dev')
   await user.tab()

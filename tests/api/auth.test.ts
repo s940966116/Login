@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { getLoginContext, login, NetworkError } from './auth'
+import { getLoginContext, login, NetworkError } from '@/api/auth'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -9,10 +9,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** 送出登入並把時間快轉到回應之後。 */
 async function loginAndWait(email: string, password: string) {
   const promise = login({ email, password, rememberMe: false })
-  // 先掛上 handler，避免 reject 時被當成未處理的錯誤
   const settled = promise.then(
     (value) => ({ status: 'resolved' as const, value }),
     (error: unknown) => ({ status: 'rejected' as const, error }),
