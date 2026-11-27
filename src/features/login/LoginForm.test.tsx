@@ -249,3 +249,36 @@ test('從 Email 按 Tab 直接到密碼欄', async () => {
   await user.tab()
   expect(password).toHaveFocus()
 })
+
+test('點「記住我」的文字也可以勾選', async () => {
+  const { user } = setup()
+  await user.click(screen.getByText('記住我'))
+  expect(screen.getByRole('checkbox', { name: '記住我' })).toBeChecked()
+})
+
+test('送出失敗後修改 Email 時不會邊打邊報錯', async () => {
+  loginMock.mockResolvedValue({ ok: false, error: 'INVALID_CREDENTIALS' })
+  const { user, email, password, submit } = setup()
+  await user.type(email, 'demo@star.dev')
+  await user.type(password, 'wrong')
+  await user.click(submit)
+  await screen.findByRole('alert')
+
+  await user.clear(email)
+  expect(screen.queryByText('請輸入 Email')).not.toBeInTheDocument()
+  await user.type(email, 'ab')
+  expect(screen.queryByText('Email 格式不正確')).not.toBeInTheDocument()
+})
+
+test('開始修正欄位時清掉該欄位的錯誤', async () => {
+  const { user, email, password, submit } = setup()
+  await user.click(submit)
+  await screen.findByText('請輸入 Email')
+
+  await user.type(email, 'a')
+  expect(screen.queryByText('請輸入 Email')).not.toBeInTheDocument()
+  expect(screen.getByText('請輸入密碼')).toBeInTheDocument()
+
+  await user.type(password, 'x')
+  expect(screen.queryByText('請輸入密碼')).not.toBeInTheDocument()
+})

@@ -56,12 +56,16 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     resetField,
     setFocus,
     trigger,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     // 送出時才做完整驗證。Email 格式另外在離開欄位時檢查（見下方 register 的 onBlur），
     // 但空白欄位離開時不報錯：游標一開始就在 Email，使用者還沒打字就去點別處不該被罵
     mode: 'onSubmit',
+    // 送出過一次之後也一樣不在打字時驗證（預設會變成邊打邊驗）。
+    // 相對地，使用者一開始修改某個欄位，就先把該欄位的舊錯誤清掉（見 register 的 onChange）
+    reValidateMode: 'onSubmit',
     defaultValues: { email: '', password: '', rememberMe: false },
   })
 
@@ -75,7 +79,6 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const emailErrorId = `${id}-email-error`
   const passwordId = `${id}-password`
   const passwordErrorId = `${id}-password-error`
-  const rememberLabelId = `${id}-remember-label`
 
   // 帳密錯誤時把游標移到密碼欄。要等表單解除鎖定（isSubmitting 變回 false）後才能 focus
   useEffect(() => {
@@ -124,6 +127,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? emailErrorId : undefined}
           {...register('email', {
+            onChange: () => clearErrors('email'),
             onBlur: (event: FocusEvent<HTMLInputElement>) => {
               if (event.target.value.trim() !== '') void trigger('email')
             },
@@ -149,7 +153,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
             disabled={isSubmitting}
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={errors.password ? passwordErrorId : undefined}
-            {...register('password')}
+            {...register('password', { onChange: () => clearErrors('password') })}
           />
           <Button
             type="button"
@@ -176,7 +180,8 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         />
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* 用 label 包住，點「記住我」的文字也能勾選 */}
+      <Label className="w-fit font-normal text-muted-foreground">
         <Controller
           control={control}
           name="rememberMe"
@@ -187,17 +192,17 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
               onCheckedChange={(checked) => field.onChange(checked)}
               onBlur={field.onBlur}
               disabled={isSubmitting}
-              aria-labelledby={rememberLabelId}
             />
           )}
         />
-        <span id={rememberLabelId} className="text-sm text-muted-foreground">
-          記住我
-        </span>
-      </div>
+        記住我
+      </Label>
 
       {serverError && (
-        <Alert variant="destructive" className="mt-3">
+        <Alert
+          variant="destructive"
+          className="mt-3 *:data-[slot=alert-description]:text-destructive"
+        >
           <AlertDescription>{SERVER_ERROR_MESSAGE[serverError]}</AlertDescription>
         </Alert>
       )}
